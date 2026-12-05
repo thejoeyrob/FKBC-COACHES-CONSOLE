@@ -203,18 +203,22 @@
       G('Sparring', [I('Light Contact sparring', 'Junior'), I('Sparring 2 x 2 min rounds', 'Senior')])
     ],
     Orange: [
-      G('Stance & movement', ['Switch stance with a kick', 'Ring movement – cutting angles']),
-      G('Punches', ['Overhand', 'Jab to the body – jab to the head', 'Cross – Lead hook – Cross']),
-      G('Kicks', ['Back kick (pad)', 'Hook kick (introduction)', 'Lead roundhouse to the head', 'Switch kick']),
-      G('Defence', ['Roll under the hook', 'Catch and counter', 'Check – return kick', 'Counter punch']),
-      G('Combinations', ['Jab – Rear roundhouse – Cross – Lead hook', 'Kick – Punch – Kick sequence']),
-      G('Fitness & sparring', ['25 press-ups', '50 sit-ups', 'Light sparring – 2 x 2 minutes', 'Pad rounds – 3 x 2 minutes'])
+      G('Stance', ['Moving forward and backward using combination techniques']),
+      G('Arm techniques', ['Uppercut lead arm (close quarter)', 'Uppercut lead arm (long)', 'Spinning back fist', 'Roundhouse elbow']),
+      G('Kicks', ['Jump scissor front kick', 'Straight leg round kick', 'Hook kick (rear leg)', 'Axe kick (rear leg)']),
+      G('Defence', ['Draw evasion', 'Downward elbow block', 'Outside knee block', 'Pressing block']),
+      G('Combinations', ['Jab, uppercut lead arm, reverse punch', 'Outside knee block, front block, straight leg round kick', 'Jab, spinning back fist, hook kick']),
+      G('Sparring', ['Shadow sparring (incorporating Basic and Intermediate Level 1 techniques)', 'Technical free sparring (slow)']),
+      G('Padwork', ['Basic techniques plus Intermediate Level 1 in combinations'])
     ],
     Green: [
-      G('Kicks', ['Hook kick (full)', 'Spinning back kick (introduction)', 'Axe kick (introduction)', 'Jumping front kick']),
-      G('Defence', ['Evasion with angles', 'Counter low kick', 'Parry and counter', 'Catch a kick and counter']),
-      G('Combinations', ['5+ strike combination flow', 'Block – Return – Kick', 'Rear roundhouse – Cross – Lead hook – Low kick']),
-      G('Fitness & sparring', ['30 press-ups', 'Technical sparring – 3 x 2 minutes', 'Pad drill – 3 rounds (own combinations)', 'Control and respect in sparring'])
+      G('Stance', ['Moving forward and backward using combination techniques']),
+      G('Arm techniques', ['Stepping jab', 'Over arm reverse punch', 'Turning elbow']),
+      G('Kicks', ['Jump round kick', 'Ball of the foot round kick (close quarters)', 'Spinning hook kick', 'Reverse foot sweep']),
+      G('Defence', ['Rising elbow block', 'Foot block', 'Jamming']),
+      G('Combinations', ['Foot block, jump scissor front kick', 'Jab, side kick lead leg, spinning hook kick', 'Ball of the foot round kick rear leg, hook punch lead arm, straight leg round kick']),
+      G('Sparring', ['Shadow sparring (incorporating Basic and Intermediate Levels 1 & 2 techniques)', 'Light free sparring']),
+      G('Padwork', ['Basic techniques plus Intermediate Levels 1 & 2 in combinations'])
     ],
     Purple: [
       G('Kicks', ['Spinning hook kick', 'Spinning back kick (full)', 'Crescent kick', 'Axe kick (full)']),
@@ -246,6 +250,6 @@
     fitness: ['BURPEES', 'PRESS-UPS', 'SQUATS', 'LUNGES', 'PLANK', 'SKIPPING', 'SHUTTLES', 'BAG ROUND', 'CORE', 'SPRINTS']
   };
 
-  var GRADE = { White: 'Level 1 White Grade', Red: 'Level 2 Red Grade', Yellow: 'Level 3 Yellow Grade' };
+  var GRADE = { White: 'Level 1 White Grade', Red: 'Level 2 Red Grade', Yellow: 'Level 3 Yellow Grade', Orange: 'Intermediate Level 1 Orange Grade', Green: 'Intermediate Level 2 Green Grade' };
   window.FKLIB = { GRADE: GRADE, STYLES: STYLES, CATS: CATS, LIB: LIB, BELTS: BELTS, SYLL: SYLL, QUICK: QUICK };
 })();
