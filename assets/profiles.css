@@ -8,3 +8,4 @@
 .pfForm{display:flex;flex-direction:column;gap:12px}.pfForm label{display:flex;flex-direction:column;gap:5px;font:700 .8rem system-ui;color:var(--muted,#b6a692)}
 .pfForm input,.pfForm select,.pfForm textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;background:#0d0a09;color:#f3eadc;border:1px solid rgba(212,165,104,.5)}
 .pfForm textarea{resize:none}.pfForm small{float:right;font-weight:500}
+.ttWeb{margin-top:14px;display:flex;flex-direction:column;gap:8px}.ttWeb textarea{width:100%;box-sizing:border-box;resize:none;font-size:16px;padding:10px;border-radius:10px;background:#0d0a09;color:#f3eadc;border:1px solid rgba(212,165,104,.5)}
