@@ -233,3 +233,32 @@ revoke all on public.coach_profiles from anon;
 do $$ begin
   begin alter publication supabase_realtime add table public.coach_profiles; exception when duplicate_object then null; end;
 end $$;
+-- ---------- public, read-only timetable feed (timetable fields only: no coaches' ids, no lesson plans, no members) ----------
+create or replace function public.public_timetable() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  with d(n, day) as (values (1,'Monday'),(2,'Tuesday'),(3,'Wednesday'),(4,'Thursday'),(5,'Friday'),(6,'Saturday'),(7,'Sunday')),
+  l as (
+    select data ->> 'day' as day,
+      coalesce(data ->> 'start', '99:99') as sk,
+      (data ->> 'name') as nm,
+      jsonb_strip_nulls(jsonb_build_object(
+        'id', data ->> 'id',
+        'time', coalesce(data ->> 'start', ''),
+        'title', data ->> 'name',
+        'audience', coalesce(data ->> 'audience', ''),
+        'coach', nullif(data ->> 'coachNote', ''),
+        'brief', coalesce(data ->> 'brief', ''),
+        'status', case when (data ->> 'soon') = 'true' then 'coming-soon' end)) as j,
+      coalesce((data ->> 'soon') = 'true', false) as soon
+    from public.timetable where (data ->> 'date') is null
+  )
+  select jsonb_build_object('timezone', 'Europe/London', 'days', (
+    select jsonb_agg(
+      jsonb_strip_nulls(jsonb_build_object(
+        'day', d.day,
+        'closed', case when exists (select 1 from l where l.day = d.day) and not exists (select 1 from l where l.day = d.day and not l.soon) then true end,
+        'lessons', coalesce((select jsonb_agg(l.j order by case when l.sk = '' then '99:99' else l.sk end, l.nm) from l where l.day = d.day), '[]'::jsonb)
+      )) order by d.n) from d));
+$$;
+revoke all on function public.public_timetable() from public;
+grant execute on function public.public_timetable() to anon, authenticated;

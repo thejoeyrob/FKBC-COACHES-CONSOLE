@@ -30,7 +30,7 @@
   function res(r, ex, d) {
     ex = ex || {};
     return { rid: r.id, date: d, name: ex.name || r.name, start: ex.start || r.start, end: ex.end || r.end, room: ex.room || r.room,
-      coaches: Array.isArray(ex.coaches) ? ex.coaches : (r.coaches || []), status: ex.status || '', note: ex.note || '', oneOff: !!r.date, lesson: r.lesson || null };
+      coaches: Array.isArray(ex.coaches) ? ex.coaches : (r.coaches || []), status: ex.status || '', note: ex.note || '', oneOff: !!r.date, lesson: r.lesson || null, soon: !!r.soon, audience: r.audience || '', brief: r.brief || '' };
   }
   function sessionsOn(d) {
     var dn = weekday(d), out = [];
@@ -41,12 +41,12 @@
       if (ex && ex.status === 'removed') return;
       out.push(res(r, ex, d));
     });
-    return out.sort(function (a, b) { return a.start.localeCompare(b.start) || a.room - b.room; });
+    return out.sort(function (a, b) { return (a.start || '99:99').localeCompare(b.start || '99:99') || a.room - b.room; });
   }
   function nextClass() {
     var t0 = today(), nh = nowHM();
     for (var i = 0; i < 60; i++) {
-      var d = addDays(t0, i), l = sessionsOn(d).filter(function (s) { return !dead(s) && (i > 0 || s.start > nh); });
+      var d = addDays(t0, i), l = sessionsOn(d).filter(function (s) { return !dead(s) && !s.soon && (i > 0 || s.start > nh); });
       if (l.length) { var s = l[0]; return { day: weekday(d), session: { name: s.name, start: s.start, end: s.end }, date: new Date(d + 'T' + s.start) }; }
     }
     return null;
@@ -57,7 +57,8 @@
   var KCK = 'fkbc_checkins';
   var ckRows = function () { try { return JSON.parse(localStorage.getItem(KCK)) || []; } catch (e) { return []; } };
   var who = function (d, sid) { var seen = {}, out = []; ckRows().forEach(function (x) { if (x.day === d && x.sid === sid && !seen[x.coach]) { seen[x.coach] = 1; out.push(x.coach); } }); return out; };
-  var canCheck = function (s) { return s.date === today() && !dead(s) && nowHM() < s.start; };
+  var canCheck = function (s) { return s.date === today() && !dead(s) && !s.soon && nowHM() < s.start; };
+  var T = function (s) { return s.soon ? 'Coming soon' : s.start; };
   function setIn(s, on) {
     var m = me(); if (!m) return;
     var rows = ckRows().filter(function (x) { return !(x.day === s.date && x.sid === s.rid && x.coach === m.id); });
@@ -102,7 +103,7 @@
   var weekOff = 0;
   function sessMini(s) {
     var inn = who(s.date, s.rid), col = s.room === 1 ? '#f01936' : '#3492ff';
-    return '<div class="classCard ttMini ' + (dead(s) ? 'dead' : '') + '" style="--clr:' + col + '"><strong>' + esc(s.name) + '</strong><span>' + esc(s.start) + ' – ' + esc(s.end) + '</span>'
+    return '<div class="classCard ttMini ' + (dead(s) ? 'dead' : '') + '" style="--clr:' + col + '"><strong>' + esc(s.name) + '</strong><span>' + esc(T(s)) + ' – ' + esc(s.end) + '</span>'
       + '<span class="roomPill">Room ' + s.room + '</span>' + (s.oneOff ? '<span class="ttTag one">One-off</span>' : '') + (s.status ? '<span class="ttTag ' + s.status + '">' + (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') + '</span>' : '')
       + '<div class="classCoaches">' + avs(s.coaches, 'classCoachAvatar') + '<span class="classCoachNames">' + (names(s.coaches) || 'Coaches not allocated') + '</span></div>'
       + (inn.length ? '<div class="ttIn"><span>In:</span>' + avs(inn, 'sm') + '</div>' : '') + '</div>';
@@ -136,7 +137,7 @@
     var items = [], t0 = today();
     for (var i = 0; i < 70; i++) { var d = addDays(t0, i); sessionsOn(d).forEach(function (s) { if (s.oneOff || s.status) items.push(s); }); }
     box.innerHTML = '<div class="panelBody"><div class="eyebrow">Coming up · one-offs and changes</div>' + (items.length ? items.map(function (s) {
-      return '<button class="ttUpRow" data-d="' + s.date + '"><b>' + esc(fmt(s.date)) + '</b><span>' + esc(s.start) + ' ' + esc(s.name) + ' · Room ' + s.room + '</span>' + (s.oneOff ? '<span class="ttTag one">One-off</span>' : '') + (s.status ? '<span class="ttTag ' + s.status + '">' + (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') + '</span>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</button>';
+      return '<button class="ttUpRow" data-d="' + s.date + '"><b>' + esc(fmt(s.date)) + '</b><span>' + esc(T(s)) + ' ' + esc(s.name) + ' · Room ' + s.room + '</span>' + (s.oneOff ? '<span class="ttTag one">One-off</span>' : '') + (s.status ? '<span class="ttTag ' + s.status + '">' + (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') + '</span>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</button>';
     }).join('') : '<p style="color:var(--muted);margin:6px 0 0">Nothing special scheduled. Add a one-off lesson with ＋ Add lesson, or open a day to cancel or move a session.</p>') + '</div>';
     box.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { openDay(b.dataset.d); }; });
   }
@@ -149,7 +150,7 @@
     var l = sessionsOn(d), t = today();
     $('ttDayModalB').innerHTML = l.length ? l.map(function (s) {
       var inn = who(d, s.rid), mine = me() && inn.indexOf(me().id) > -1, can = canCheck(s);
-      return '<article class="ttSess ' + (dead(s) ? 'dead' : '') + '" data-r="' + esc(s.rid) + '"><div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(s.start) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div><div>'
+      return '<article class="ttSess ' + (dead(s) ? 'dead' : '') + '" data-r="' + esc(s.rid) + '"><div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(T(s)) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div><div>'
         + (s.oneOff ? '<span class="ttTag one">One-off</span>' : '') + (s.status ? '<span class="ttTag ' + s.status + '">' + (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') + '</span>' : '') + '</div></div>'
         + '<div class="ttWho"><span class="ttLbl">Teaching</span>' + avs(s.coaches, 'sm') + '<small>' + esc(names(s.coaches) || 'not allocated') + '</small></div>'
         + (inn.length ? '<div class="ttWho"><span class="ttLbl">In</span>' + avs(inn, 'sm') + '</div>' : '')
@@ -205,7 +206,7 @@
     modal('ttAddModal', 'Add a lesson');
     $('ttAddModalB').innerHTML = '<div class="ttFormGrid"><div class="ttField"><label>Lesson name</label><input id="aName" value="Kickboxing"></div><div class="ttField"><label>Date</label><input id="aDate" type="date" value="' + d + '"></div>'
       + '<div class="ttField"><label>Start</label><input id="aStart" type="time" value="18:00"></div><div class="ttField"><label>End</label><input id="aEnd" type="time" value="19:00"></div><div class="ttField"><label>Room</label><select id="aRoom"><option>1</option><option>2</option></select></div>'
-      + '<div class="ttField"><label>Repeats</label><select id="aRep"><option value="one">Just this date (one-off)</option><option value="weekly">Every week on this day</option></select></div></div><div class="eyebrow" style="margin:14px 0 7px">Coaches (2)</div>' + coachGrid([], false);
+      + '<div class="ttField"><label>Repeats</label><select id="aRep"><option value="one">Just this date (one-off)</option><option value="weekly">Every week on this day</option></select></div><div class="ttField"><label>Who it is for (website)</label><input id="aAud" maxlength="80" placeholder="e.g. Adults"></div><div class="ttField" style="grid-column:1/-1"><label>Short description (website)</label><input id="aBrief" maxlength="400" placeholder="Optional"></div></div><div class="eyebrow" style="margin:14px 0 7px">Coaches (2)</div>' + coachGrid([], false);
     wireGrid($('ttAddModalB'), false);
     $('ttAddModalF').innerHTML = '<button class="btn red" id="aSave">Add lesson</button>';
     $('aSave').onclick = function () {
@@ -213,6 +214,7 @@
       var cs = picked($('ttAddModalB')), date = $('aDate').value, st = $('aStart').value, en = $('aEnd').value;
       if (!date || !st || !en) { say('Choose a date and times'); return; } if (en <= st) { say('End must be after the start'); return; }
       var row = { id: ($('aRep').value === 'one' ? 'x' : 'r') + uid(), day: weekday(date), name: $('aName').value.trim() || 'Kickboxing', start: st, end: en, room: +$('aRoom').value, coaches: cs, lesson: null };
+      if ($('aAud').value.trim()) row.audience = $('aAud').value.trim(); if ($('aBrief').value.trim()) row.brief = $('aBrief').value.trim();
       if ($('aRep').value === 'one') row.date = date;
       var data = loadTT(); data.push(row); saveTT(data); closeModal('ttAddModal');
       say($('aRep').value === 'one' ? 'One-off lesson added for ' + fmt(date) : 'Weekly lesson added'); dayCur = date; afterChange(); openDay(date);
@@ -241,12 +243,13 @@
       var b = base(), s = scope === 'this' ? b.s : res(b.r, null, d);
       if (!f) f = { name: s.name, start: s.start, end: s.end, room: s.room, coaches: s.coaches.slice(), status: b.ex.status === 'removed' ? '' : (b.ex.status || ''), note: b.ex.note || '' };
       var lock = !admin;
-      modal('ttEditModal', fmt(d) + ' · ' + f.start + ' · Room ' + f.room);
+      modal('ttEditModal', fmt(d) + ' · ' + (b.r.soon ? 'Coming soon' : f.start) + ' · Room ' + f.room);
       $('ttEditModalB').innerHTML = (recurring ? '<div class="ttScope"><span class="ttLbl">Apply to</span><div class="ttSeg"><button type="button" data-sc="all" class="' + (scope === 'all' ? 'on' : '') + '">Every ' + esc(b.r.day) + '</button><button type="button" data-sc="this" class="' + (scope === 'this' ? 'on' : '') + '">Just ' + esc(fmt(d)) + '</button></div>'
         + '<label class="ttAsk"><input type="checkbox" id="eAsk" ' + (getPref() === 'ask' ? 'checked' : '') + '> Ask me each time I open a session</label></div>' : '<div class="ttNote">One-off lesson — changes apply to this date.</div>')
         + '<div class="ttFormGrid"><div class="ttField"><label>Session</label><input id="eName" value="' + esc(f.name) + '" ' + (lock ? 'disabled' : '') + '></div>'
         + '<div class="ttField"><label>Room</label><select id="eRoom" ' + (lock ? 'disabled' : '') + '><option ' + (f.room === 1 ? 'selected' : '') + '>1</option><option ' + (f.room === 2 ? 'selected' : '') + '>2</option></select></div>'
-        + '<div class="ttField"><label>Start</label><input id="eStart" type="time" value="' + esc(f.start) + '" ' + (lock ? 'disabled' : '') + '></div><div class="ttField"><label>End</label><input id="eEnd" type="time" value="' + esc(f.end) + '" ' + (lock ? 'disabled' : '') + '></div></div>'
+        + '<div class="ttField"><label>Start</label><input id="eStart" type="time" value="' + esc(f.start) + '" ' + (lock || b.r.soon ? 'disabled' : '') + '></div><div class="ttField"><label>End</label><input id="eEnd" type="time" value="' + esc(f.end) + '" ' + (lock || b.r.soon ? 'disabled' : '') + '></div></div>'
+        + (recurring ? '<div class="ttWeb"><div class="eyebrow">Shown on the website</div><label class="ttAsk"><input type="checkbox" id="eSoon" ' + (b.r.soon ? 'checked' : '') + ' ' + (lock ? 'disabled' : '') + '> Coming soon (no set time yet)</label><div class="ttField"><label>Who it is for</label><input id="eAud" maxlength="80" placeholder="e.g. Adults, Ages 10–16" value="' + esc(b.r.audience || '') + '" ' + (lock ? 'disabled' : '') + '></div><div class="ttField"><label>Short description</label><textarea id="eBrief" rows="3" maxlength="400" placeholder="One or two sentences for the public timetable" ' + (lock ? 'disabled' : '') + '>' + esc(b.r.brief || '') + '</textarea></div></div>' : '')
         + '<div class="eyebrow" style="margin:14px 0 7px">Coaches (2) — ' + (recurring ? (scope === 'all' ? 'every ' + esc(b.r.day) : 'only ' + esc(fmt(d))) : 'this lesson') + '</div>' + coachGrid(f.coaches, lock)
         + '<div class="ttStatus"><span class="ttLbl">Status for ' + esc(fmt(d)) + '</span><select id="eStatus" ' + (lock ? 'disabled' : '') + '><option value="">Running as normal</option><option value="cancelled" ' + (f.status === 'cancelled' ? 'selected' : '') + '>Cancelled</option><option value="postponed" ' + (f.status === 'postponed' ? 'selected' : '') + '>Postponed</option></select><input id="eNote" placeholder="Note for coaches (e.g. moved to Thursday)" value="' + esc(f.note) + '" ' + (lock ? 'disabled' : '') + '></div>'
         + '<div class="ttLessonBox"><div class="eyebrow">Lesson plan</div><strong>' + esc((lessonDraft && lessonDraft.name) || 'No lesson saved for this session yet') + '</strong><div style="color:var(--muted);font-size:.78rem;margin:4px 0 9px">Allocated coaches can prepare or update this without the admin code.</div><div class="ttBtns"><button class="btn small" id="eUse">Use current planner lesson</button><button class="btn small" id="eOpen">Open in planner</button><button class="btn small" id="eCopy">Copy to another session</button></div></div>';
@@ -260,15 +263,17 @@
       $('eSave').onclick = save;
       openModal('ttEditModal');
     }
-    function grab() { if (!$('eName')) return; f.name = $('eName').value; f.room = +$('eRoom').value; f.start = $('eStart').value; f.end = $('eEnd').value; f.coaches = picked($('ttEditModalB')); f.status = $('eStatus').value; f.note = $('eNote').value.trim(); }
+    function grab() { if (!$('eName')) return; f.name = $('eName').value; f.room = +$('eRoom').value; f.start = $('eStart').value; f.end = $('eEnd').value; f.soon = $('eSoon') ? $('eSoon').checked : undefined; f.aud = $('eAud') ? $('eAud').value.trim() : undefined; f.brief = $('eBrief') ? $('eBrief').value.trim() : undefined; f.coaches = picked($('ttEditModalB')); f.status = $('eStatus').value; f.note = $('eNote').value.trim(); }
     function save() {
       grab(); var data = loadTT(), r = data.find(function (x) { return x.id === rid; }); if (!r) return;
       if (admin) {
-        if (f.coaches.length !== 2) { say('Pick exactly two coaches'); return; } if (!f.start || !f.end || f.end <= f.start) { say('Check the start and end times'); return; }
+        if (f.coaches.length > 2) { say('At most two coaches per class'); return; } var soonNow = f.soon !== undefined ? f.soon : !!r.soon; if (!soonNow && (!f.start || !f.end || f.end <= f.start)) { say('Check the start and end times'); return; }
         var nm = f.name.trim() || 'Kickboxing';
         r.ex = r.ex || {}; var e = r.ex[d] = r.ex[d] || {};
         if (r.date || scope === 'all') {
-          r.name = nm; r.start = f.start; r.end = f.end; r.room = f.room; r.coaches = f.coaches;
+          r.name = nm; r.room = f.room; r.coaches = f.coaches;
+          if (f.soon !== undefined) { r.soon = f.soon || undefined; if (!r.soon) delete r.soon; r.audience = f.aud || ''; r.brief = f.brief || ''; }
+          if (r.soon) { r.start = ''; r.end = ''; } else { r.start = f.start; r.end = f.end; }
           ['name', 'start', 'end', 'room', 'coaches'].forEach(function (k) { delete e[k]; });
         } else {
           var set = function (k, v, bv) { if (JSON.stringify(v) === JSON.stringify(bv)) delete e[k]; else e[k] = v; };
@@ -293,7 +298,7 @@
   function openMove(rid, d) {
     var data = loadTT(), r = data.find(function (x) { return x.id === rid; }); if (!r) return; var s = res(r, (r.ex || {})[d], d);
     modal('ttMoveModal', 'Move ' + s.name);
-    $('ttMoveModalB').innerHTML = '<p style="margin:0 0 10px;color:var(--muted)">Now: ' + esc(fmt(d)) + ' · ' + esc(s.start) + ' – ' + esc(s.end) + '</p><div class="ttFormGrid"><div class="ttField"><label>New date</label><input id="mDate" type="date" value="' + d + '"></div><div class="ttField"><label>Start</label><input id="mStart" type="time" value="' + esc(s.start) + '"></div><div class="ttField"><label>End</label><input id="mEnd" type="time" value="' + esc(s.end) + '"></div>'
+    $('ttMoveModalB').innerHTML = '<p style="margin:0 0 10px;color:var(--muted)">Now: ' + esc(fmt(d)) + ' · ' + esc(T(s)) + ' – ' + esc(s.end) + '</p><div class="ttFormGrid"><div class="ttField"><label>New date</label><input id="mDate" type="date" value="' + d + '"></div><div class="ttField"><label>Start</label><input id="mStart" type="time" value="' + esc(T(s)) + '"></div><div class="ttField"><label>End</label><input id="mEnd" type="time" value="' + esc(s.end) + '"></div>'
       + (r.date ? '' : '<div class="ttField"><label>Apply to</label><select id="mScope"><option value="this">Just ' + esc(fmt(d)) + ' (marks it postponed)</option><option value="all">Every ' + esc(r.day) + ' from now on</option></select></div>') + '</div>';
     $('ttMoveModalF').innerHTML = '<button class="btn red" id="mSave">Move</button>';
     $('mSave').onclick = function () {
@@ -326,7 +331,7 @@
     var d = today(), list = sessionsOn(d); modal('ckModal', 'Who\'s down tonight · ' + fmt(d));
     $('ckModalB').innerHTML = list.length ? list.map(function (s) {
       var inn = who(d, s.rid), mine = me() && inn.indexOf(me().id) > -1;
-      return '<button class="ckBlock ' + (dead(s) ? 'dead' : '') + (mine ? ' mine' : '') + '" data-r="' + esc(s.rid) + '"><div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(s.start) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div><span class="ttTag ' + (dead(s) ? s.status : canCheck(s) ? 'open' : 'closed') + '">' + (dead(s) ? (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') : canCheck(s) ? 'Check-in open' : 'Closed') + '</span></div>'
+      return '<button class="ckBlock ' + (dead(s) ? 'dead' : '') + (mine ? ' mine' : '') + '" data-r="' + esc(s.rid) + '"><div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(T(s)) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div><span class="ttTag ' + (dead(s) ? s.status : canCheck(s) ? 'open' : 'closed') + '">' + (dead(s) ? (s.status === 'cancelled' ? 'Cancelled' : 'Postponed') : canCheck(s) ? 'Check-in open' : 'Closed') + '</span></div>'
         + '<div class="ttWho"><span class="ttLbl">Teaching</span>' + avs(s.coaches, 'sm') + '</div><div class="ttWho"><span class="ttLbl">In</span>' + (inn.length ? avs(inn, 'sm') : '<small>Nobody yet</small>') + '</div></button>';
     }).join('') : '<p style="color:var(--muted)">No sessions are scheduled for today.</p>';
     $('ckModalF').innerHTML = '';
@@ -337,8 +342,8 @@
     var d = today(), s = sessionsOn(d).find(function (x) { return x.rid === rid; }); if (!s) return;
     var inn = who(d, rid), m = me(), mine = m && inn.indexOf(m.id) > -1, can = canCheck(s);
     modal('ckSess', s.name + ' · ' + s.start, 1500);
-    $('ckSessB').innerHTML = '<div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(s.start) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div></div>'
-      + '<label class="ckToggle ' + (can || mine ? '' : 'off') + '"><span><b>Attending</b><small>' + (dead(s) ? 'This session is ' + s.status : can ? 'Closes at ' + esc(s.start) + ' today' : 'Check-in closed (it\'s past ' + esc(s.start) + ')') + '</small></span><input type="checkbox" id="ckIn" ' + (mine ? 'checked' : '') + ' ' + (can ? '' : 'disabled') + '><i class="sw"></i></label>'
+    $('ckSessB').innerHTML = '<div class="ttSessHead"><div><strong>' + esc(s.name) + '</strong><small>' + esc(T(s)) + ' – ' + esc(s.end) + ' · Room ' + s.room + '</small></div></div>'
+      + '<label class="ckToggle ' + (can || mine ? '' : 'off') + '"><span><b>Attending</b><small>' + (dead(s) ? 'This session is ' + s.status : can ? 'Closes at ' + esc(T(s)) + ' today' : 'Check-in closed (it\'s past ' + esc(T(s)) + ')') + '</small></span><input type="checkbox" id="ckIn" ' + (mine ? 'checked' : '') + ' ' + (can ? '' : 'disabled') + '><i class="sw"></i></label>'
       + '<div class="eyebrow" style="margin:14px 0 8px">Attending (' + inn.length + ')</div>' + (inn.length ? '<div class="ckList">' + inn.map(function (i) { return '<div class="ckPerson">' + av(i, 'md') + '<b>' + esc((coach(i) || {}).name) + '</b>' + (s.coaches.indexOf(i) > -1 ? '<small>teaching</small>' : '') + '</div>'; }).join('') + '</div>' : '<p style="color:var(--muted);margin:0">Nobody yet.</p>')
       + '<div class="eyebrow" style="margin:14px 0 8px">Teaching</div><div class="ckList">' + s.coaches.map(function (i) { return '<div class="ckPerson">' + av(i, 'md') + '<b>' + esc((coach(i) || {}).name) + '</b></div>'; }).join('') + '</div>';
     $('ckSessF').innerHTML = '';

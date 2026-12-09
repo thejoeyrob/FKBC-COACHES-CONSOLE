@@ -1053,11 +1053,14 @@ function enhanceHome(){
 
 // Timetable data and editor.
 const DEFAULT_TT=[
- {id:'mon-r1',day:'Monday',name:'Kickboxing',start:'18:00',end:'19:00',room:1,coaches:['joe','jack'],lesson:null},
- {id:'mon-r2',day:'Monday',name:'Kickboxing',start:'18:00',end:'19:00',room:2,coaches:['paul','bigjohn'],lesson:null},
- {id:'wed-r1',day:'Wednesday',name:'Kickboxing',start:'18:00',end:'19:00',room:1,coaches:['justin','gracie'],lesson:null},
- {id:'thu-r2',day:'Thursday',name:'Kickboxing',start:'18:00',end:'19:00',room:2,coaches:['john','eden'],lesson:null},
- {id:'fri-r1',day:'Friday',name:'Kickboxing',start:'18:00',end:'19:00',room:1,coaches:['joe','paul'],lesson:null}
+ {id:'mon-r1',day:'Monday',name:'Kickboxing',start:'18:00',end:'18:45',room:1,coaches:['jack','justin'],lesson:null},
+ {id:'wed-juniors',day:'Wednesday',name:'Juniors Kickboxing',start:'18:30',end:'19:15',room:1,coaches:[],lesson:null,audience:'Juniors · ages TBC'},
+ {id:'wed-cadets',day:'Wednesday',name:'Advanced Cadets',start:'19:15',end:'20:00',room:1,coaches:[],lesson:null,audience:'Ages 10–16'},
+ {id:'wed-adults',day:'Wednesday',name:'Adults Kickboxing',start:'20:00',end:'20:45',room:1,coaches:[],lesson:null,audience:'Adults'},
+ {id:'thu-mma',day:'Thursday',name:'Mixed martial arts',start:'',end:'',room:1,coaches:[],lesson:null,soon:true,audience:'Coming soon'},
+ {id:'thu-bjj',day:'Thursday',name:'Nogi Brazilian Jiu-Jitsu',start:'',end:'',room:1,coaches:[],lesson:null,soon:true,audience:'Advanced students aged 10+'},
+ {id:'fri-warriors',day:'Friday',name:'Little Warriors',start:'18:30',end:'19:15',room:1,coaches:[],lesson:null,audience:'Younger children · ages TBC'},
+ {id:'fri-ladies',day:'Friday',name:'Ladies Only',start:'19:30',end:'20:15',room:1,coaches:[],lesson:null,audience:'Women only'}
 ];
 function ttLoad(){try{return JSON.parse(localStorage.getItem(KTT))||clone(DEFAULT_TT)}catch(e){return clone(DEFAULT_TT)}}
 function ttSave(a,rem){localStorage.setItem(KTT,JSON.stringify(a));if(window.Live&&Live.enabled)Live.pushTimetable(a,rem)}
