@@ -20,6 +20,6 @@ jobs:
       - name: Zombie Smash
         run: |
           code=$(curl -sS -m 30 -o /tmp/out -w '%{http_code}' \
-            'https://xdsrnnkuxfaycnlngjbq.supabase.co/rest/v1/' \
+            'https://xdsrnnkuxfaycnlngjbq.supabase.co/rest/v1/profiles?select=id&limit=1' \
             -H 'apikey: sb_publishable_AicVoQAwV-KnlOs1Fc2RuQ_T81In0MC')
-          echo "Zombie Smash: HTTP $code"; test "$code" = 200
+          echo "Zombie Smash: HTTP $code"; test "$code" -lt 500  # 2xx/4xx means the API is awake; 5xx/000 means paused or down
